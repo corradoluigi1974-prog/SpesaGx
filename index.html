@@ -41,6 +41,19 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
       try { if (d.chiave) localStorage.setItem(K, String(d.chiave)); else localStorage.removeItem(K); } catch (x) {}
     }
   });
+  /* schermo sempre acceso finche' l'app e' aperta e visibile; il telefono lo lascia andare da solo quando si cambia app */
+  var luce = null, chiedo = false;
+  function tieniAcceso() {
+    if (!navigator.wakeLock || luce || chiedo || document.visibilityState !== 'visible') return;
+    chiedo = true;
+    navigator.wakeLock.request('screen').then(function (l) {
+      chiedo = false; luce = l;
+      l.addEventListener('release', function () { luce = null; });
+    }, function () { chiedo = false; }); /* rifiutato (es. risparmio energetico): si riprova */
+  }
+  document.addEventListener('visibilitychange', tieniAcceso);
+  setInterval(tieniAcceso, 15000);
+  tieniAcceso();
   function apri() {
     var f = document.createElement('iframe');
     f.title = 'SpesaGx';
