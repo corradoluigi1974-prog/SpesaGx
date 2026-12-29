@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>SpesaGx</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a9a6c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SpesaGx">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+html,body{margin:0;height:100%;background:#0a9a6c;color:#fff;font-family:system-ui,Arial,sans-serif}
+#attesa{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+#attesa img{width:128px;height:128px}
+#attesa p{margin:0;max-width:300px;font-size:17px;line-height:1.45}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+</style>
+</head>
+<body>
+<div id="attesa"><img src="icon-192.png" alt=""><p id="testo" role="status">Apro la spesa...</p></div>
+<script src="collegamento.js"></script>
+<script>
+/* Il programma sta su Google e si apre qui dentro. Questa pagina tiene solo la chiave del dispositivo
+   (mai nome o password): la da' al programma quando la chiede. */
+(function () {
+  var K = 'spesagx_accesso';
+  function leggi() { try { return localStorage.getItem(K) || ''; } catch (e) { return ''; } }
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || typeof d !== 'object' || !d.gxSpesa) return;
+    var dentro = false;
+    try { dentro = e.source !== window && e.source.top === window; } catch (x) {}
+    if (!dentro || !/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)) return;
+    if (d.gxSpesa === 'chiedi') e.source.postMessage({ gxSpesa: 'chiave', chiave: leggi() }, e.origin);
+    if (d.gxSpesa === 'salva') {
+      try { if (d.chiave) localStorage.setItem(K, String(d.chiave)); else localStorage.removeItem(K); } catch (x) {}
+    }
+  });
+  function apri() {
+    var f = document.createElement('iframe');
+    f.title = 'SpesaGx';
+    f.allow = 'camera; microphone; clipboard-read; clipboard-write; fullscreen; web-share';
+    f.src = window.INDIRIZZO_GOOGLE;
+    document.body.appendChild(f);
+  }
+  if (navigator.onLine === false) {
+    document.getElementById('testo').textContent = 'Manca internet. Appena torna, la spesa si apre da sola.';
+    window.addEventListener('online', apri, { once: true });
+  } else apri();
+})();
+</script>
+</body>
+</html>
